@@ -27,7 +27,7 @@ class LaravelUiTranslationHubServiceProvider extends ServiceProvider
             $configData = json_decode(File::get($configPath), true);
             $tableName = $configData['table_name'] ?? 'l7languages';
         }
-        
+
         $this->tableExists($tableName);
 
         $this->app->booted(function () {
@@ -160,39 +160,30 @@ class LaravelUiTranslationHubServiceProvider extends ServiceProvider
                 }
 
                 public function get($key, array $replace = [], $locale = null, $fallback = true)
-{
-    $fallbackLocale = config('app.fallback_locale');
+                {
+                    $fallbackLocale = config('app.fallback_locale');
 
-    // Jeden String abfangen (auch neue, die noch nicht im Fallback existieren)
-    $rawText = $this->originalTranslator->has($key, $fallbackLocale)
-        ? $this->originalTranslator->get($key, [], $fallbackLocale)
-        : $key;
+                    // Jeden String abfangen (auch neue, die noch nicht im Fallback existieren)
+                    $rawText = $this->originalTranslator->has($key, $fallbackLocale)
+                        ? $this->originalTranslator->get($key, [], $fallbackLocale)
+                        : $key;
 
-    // Gruppen-/Struktur-Arrays (z. B. validation.attributes) direkt an den Original-Translator durchreichen
-    if (is_array($rawText)) {
-        return $this->originalTranslator->get($key, $replace, $locale, $fallback);
-    }
+                    // Gruppen-/Struktur-Arrays (z. B. validation.attributes) direkt an den Original-Translator durchreichen
+                    if (is_array($rawText)) {
+                        return $this->originalTranslator->get($key, $replace, $locale, $fallback);
+                    }
 
-    // Sauber kanonisieren (:username, {count} -> __VAR0__, __VAR1__)
-    $canonicalKey = canonicalize_translation_key($rawText);
+                    // Sauber kanonisieren (:username, {count} -> __VAR0__, __VAR1__)
+                    $canonicalKey = canonicalize_translation_key($rawText);
 
-    // Direkt an unsere __t() Engine übergeben!
-    return __t($canonicalKey, $replace, $locale);
-}
+                    // Direkt an unsere __t() Engine übergeben!
+                    return __t($canonicalKey, $replace, $locale);
+                }
 
-public function choice($key, $number, array $replace = [], $locale = null)
-{
-    return $this->originalTranslator->choice($key, $number, $replace, $locale);
-}
-
-public function getLocale()
-{
-    return $this->originalTranslator->getLocale();
-}
-
-public function setLocale($locale)
-{
-    $this->origi
+                public function choice($key, $number, array $replace = [], $locale = null)
+                {
+                    return $this->originalTranslator->choice($key, $number, $replace, $locale);
+                }
 
                 public function getLocale()
                 {
