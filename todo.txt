@@ -51,3 +51,13 @@
         </select>
     </div>
 </div>
+
+Die geplanten Paketgrößen und Preise im Überblick:
+
+Free / Registrierung: 15.000 Zeichen kostenlos bei Registrierung
+
+Indie: 25.000 Zeichen für 9 €
+
+Freelancer: 100.000 Zeichen für 24 €
+
+Agency: 400.000 Zeichen für 69 €

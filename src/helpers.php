@@ -2,7 +2,7 @@
 
 if (! function_exists('canonicalize_translation_key')) {
     /**
-     * Wandelt Laravel-Platzhalter (:name, {name}) sequentiell in __VAR1__, __VAR2__ um.
+     * Wandelt Laravel-Platzhalter (:name, {name}) sequentiell in __VAR0__, __VAR1__ um.
      * Diese Funktion wird im Collector / Importer beim Erfassen neuer Keys genutzt.
      *
      * @param string $key
@@ -13,8 +13,9 @@ if (! function_exists('canonicalize_translation_key')) {
         $index = 0;
 
         return preg_replace_callback('/:([a-zA-Z0-9_]+)|{([a-zA-Z0-9_]+)}/', function () use (&$index) {
+            $token = '__VAR' . $index . '__';
             $index++;
-            return '__VAR' . $index . '__';
+            return $token;
         }, $key);
     }
 }
@@ -22,7 +23,7 @@ if (! function_exists('canonicalize_translation_key')) {
 if (! function_exists('__t')) {
     /**
      * Übersetzt den übergebenen String anhand des kanonischen Hex-Index
-     * und mappt übergebene Array-Werte positional auf __VAR1__, __VAR2__ usw.
+     * und mappt übergebene Array-Werte positional auf __VAR0__, __VAR1__ usw.
      *
      * @param string|null $key
      * @param array $replace
@@ -52,13 +53,12 @@ if (! function_exists('__t')) {
         }
 
         // 4. Zero-Regex Positional Replacement zur Laufzeit:
-        // mappt index 0 auf __VAR1__, index 1 auf __VAR2__ etc.
+        // mappt index 0 auf __VAR0__, index 1 auf __VAR1__ etc.
         $replaceData = [];
         $values = array_values($replace);
 
         foreach ($values as $index => $value) {
-            $varNumber = $index + 1;
-            $replaceData['__VAR' . $varNumber . '__'] = $value;
+            $replaceData['__VAR' . $index . '__'] = $value;
         }
 
         return strtr($translation, $replaceData);
