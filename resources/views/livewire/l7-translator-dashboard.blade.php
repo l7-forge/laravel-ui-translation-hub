@@ -74,7 +74,7 @@ new class extends Component {
 
             $defaultConfig = [
                 'table_name' => 'l7languages',
-                'api_url' => 'http://l7-translation-api-server.test/api/v1',
+                'api_url' => 'https://l7-labs.com/api/v1',
                 'api_debug' => false,
                 'api_key' => '',
                 'last_known_quota' => 0,
@@ -107,7 +107,7 @@ new class extends Component {
     {
         $configData = $this->readHubConfig();
 
-        $this->apiUrl = $configData['api_url'] ?? 'http://l7-translation-api-server.test/api/v1';
+        $this->apiUrl = $configData['api_url'] ?? 'https://l7-labs.com/api/v1';
 
         if (blank($this->apiUrl)) {
             throw new \RuntimeException('Translation Hub Error: "api_url" is not configured. Please check your hub-config.json.');
