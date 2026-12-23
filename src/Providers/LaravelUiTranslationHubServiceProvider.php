@@ -11,14 +11,29 @@ use Illuminate\Database\Schema\Blueprint;
 use Livewire\Volt\Volt;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use L7Labs\LaravelUiTranslationHub\Middleware\SetLocaleFromSession;
+use Illuminate\Support\Facades\App;
 
 class LaravelUiTranslationHubServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        // Holt den HTTP-Kernel der App und registriert die Middleware in der 'web' Gruppe
+        // Locale aus der Session direkt in der 'web'-Gruppe setzen (ohne separate Middleware-Klasse)
         $kernel = $this->app->make(HttpKernel::class);
-        $kernel->appendMiddlewareToGroup('web', SetLocaleFromSession::class);
+        $kernel->appendMiddlewareToGroup('web', function ($request, $next) {
+            if ($request->hasSession()) {
+                $fallbackLocale = config('app.fallback_locale', 'en');
+                $locale = $request->session()->get('locale');
+
+                if (blank($locale)) {
+                    $locale = $fallbackLocale;
+                    $request->session()->put('locale', $locale);
+                }
+
+                \Illuminate\Support\Facades\App::setLocale($locale);
+            }
+
+            return $next($request);
+        });
 
         // Tabellennamen direkt aus der hub-config.json laden (oder Fallback)
         $configPath = lang_path('hub-config.json');
@@ -60,6 +75,7 @@ class LaravelUiTranslationHubServiceProvider extends ServiceProvider
             ], 'l7-translator-dashboard');
         }
     }
+
 
     public function tableExists($languageTableName)
     {
