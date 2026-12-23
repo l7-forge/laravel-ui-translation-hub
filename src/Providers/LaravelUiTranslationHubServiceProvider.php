@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Livewire\Volt\Volt;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
-use L7Labs\LaravelUiTranslationHub\Middleware\SetLocaleFromSession;
+use L7Labs\LaravelUiTranslationHub\Providers\SetLocaleFromSession;
 
 class LaravelUiTranslationHubServiceProvider extends ServiceProvider
 {
