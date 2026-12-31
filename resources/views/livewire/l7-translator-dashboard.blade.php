@@ -630,10 +630,10 @@ new class extends Component {
 };
 ?>
 
-<div class="relative">
+<div class="relative space-y-6">
     {{-- Cloud / Autotranslate Banner --}}
     <div wire:key="cloud-banner-{{ (int) $autoTranslateEnabled }}-{{ (string) $wordBalance }}"
-        class="flex justify-between items-center gap-4 mb-8 p-3 rounded-sm border transition-colors duration-200 {{ $autoTranslateEnabled ? 'bg-[#10b981]/10 border-[#10b981]/40 text-[#10b981]' : 'bg-[#f59e0b]/10 border-[#f59e0b]/40 text-[#f59e0b]' }}">
+        class="flex justify-between items-center gap-4 p-3 rounded-sm border transition-colors duration-200 {{ $autoTranslateEnabled ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400' : 'bg-amber-500/10 border-amber-500/40 text-amber-400' }}">
         <div class="flex items-center gap-3">
             <label class="relative inline-flex items-center cursor-pointer select-none">
                 <input type="checkbox"
@@ -642,57 +642,223 @@ new class extends Component {
                     @checked($autoTranslateEnabled)
                     class="sr-only peer">
                 <div
-                    class="w-8 h-4 rounded-full transition-colors relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all {{ $autoTranslateEnabled ? 'bg-[#10b981] after:translate-x-full' : 'bg-[#f59e0b] after:translate-x-0' }}">
+                    class="w-8 h-4 rounded-full transition-colors relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all {{ $autoTranslateEnabled ? 'bg-emerald-500 after:translate-x-full' : 'bg-amber-500 after:translate-x-0' }}">
                 </div>
-                <span class="ml-2 text-[10px] font-black uppercase tracking-wider {{ $autoTranslateEnabled ? 'text-[#10b981]' : 'text-[#f59e0b]' }}">
+                <span class="ml-2 text-[10px] font-black uppercase tracking-wider {{ $autoTranslateEnabled ? 'text-emerald-400' : 'text-amber-400' }}">
                     {{ $autoTranslateEnabled ? 'Cloud Translation Active' : 'Cloud Translation Inactive (Setup Required)' }}
                 </span>
             </label>
 
             <button type="button" wire:click="openApiKeyModal"
-                class="text-[10px] font-bold uppercase underline underline-offset-2 text-[#9da4af] hover:text-white transition-colors cursor-pointer">
+                class="text-[10px] font-bold uppercase underline underline-offset-2 text-slate-400 hover:text-white transition-colors cursor-pointer">
                 {{ __t('API Key') }}
             </button>
         </div>
 
         <div class="flex items-center gap-3">
             @if ($autoTranslateEnabled)
-                <span class="text-[10px] font-bold uppercase text-[#9da4af]">
-                    Remaining chars: <span
-                        class="text-[#10b981] font-mono font-black ml-1 text-lg">{{ $wordBalance }}</span>
+                <span class="text-[10px] font-bold uppercase text-slate-400">
+                    {{ __t('Remaining chars:') }}
+                    <span class="text-emerald-400 font-mono font-black ml-1 text-lg">{{ $wordBalance }}</span>
                 </span>
             @else
-                <span class="text-[10px] italic text-[#f59e0b]">
+                <span class="text-[10px] italic text-amber-400">
                     {{ __t('Connect your L7 Translation Hub Account to unlock Cloud Features.') }}
                 </span>
                 <a href="{{ rtrim($apiUrl, '/') }}/register" target="_blank" rel="noopener noreferrer"
-                    class="shrink-0 text-[10px] font-black uppercase px-2.5 py-1 rounded-sm bg-[#f59e0b] hover:bg-amber-400 text-[#080e20] transition-colors">
+                    class="shrink-0 text-[10px] font-black uppercase px-2.5 py-1 rounded-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors">
                     {{ __t('Get free 15k chars on register') }} &rarr;
                 </a>
             @endif
         </div>
     </div>
 
+    {{-- Header & Target Locale Controls --}}
+    <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-sm border border-slate-700/70 bg-slate-900/60">
+        <div>
+            <h2 class="text-base font-black uppercase tracking-wider text-white">
+                {{ __t('Translation Keys') }}
+            </h2>
+            <p class="text-xs text-slate-400">
+                {{ __t('Base locale:') }} <span class="font-mono uppercase text-slate-200">{{ $baseLocaleIso }}</span>
+                &middot; {{ count($baseLanguageData) }} {{ __t('keys') }}
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <select wire:model.live="targetLocaleIso"
+                class="text-xs px-3 py-2 rounded-sm border border-slate-700 bg-slate-950 text-slate-100 focus:border-indigo-500 focus:outline-none">
+                @foreach ($availableLocales as $code => $name)
+                    <option value="{{ $code }}">{{ $name }} ({{ $code }})</option>
+                @endforeach
+                <option value="ADD_NEW_LOCALE">+ {{ __t('Add new language') }}</option>
+            </select>
+
+            <button type="button" wire:click="startTranslateAll"
+                @disabled(!$autoTranslateEnabled || $isTranslatingAll)
+                class="text-[10px] font-black uppercase px-3 py-2 rounded-sm bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white transition-colors cursor-pointer">
+                {{ __t('Translate Missing') }}
+            </button>
+        </div>
+    </div>
+
+    {{-- Search & Filter --}}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <input type="text" wire:model.live.debounce.250ms="search"
+            placeholder="{{ __t('Search source or translation...') }}"
+            class="text-xs px-3 py-2 rounded-sm border border-slate-700 bg-slate-950 text-slate-100 focus:border-indigo-500 focus:outline-none w-full sm:w-80" />
+
+        <div class="flex items-center gap-1">
+            @foreach (['all' => 'All', 'missing' => 'Missing', 'translated' => 'Translated'] as $mode => $label)
+                <button type="button" wire:click="$set('filter', '{{ $mode }}')"
+                    class="text-[10px] font-bold uppercase px-3 py-1.5 rounded-sm border transition-colors cursor-pointer {{ $filter === $mode ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white' }}">
+                    {{ __t($label) }}
+                </button>
+            @endforeach
+        </div>
+    </div>
+
+    {{-- Translation Table --}}
+    <div class="overflow-x-auto rounded-sm border border-slate-700/70">
+        <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-900 text-slate-400 uppercase text-[10px] tracking-wider">
+                <tr>
+                    <th class="p-3 border-b border-slate-700/70">{{ __t('Source') }} ({{ $baseLocaleIso }})</th>
+                    <th class="p-3 border-b border-slate-700/70">{{ __t('Translation') }} ({{ $targetLocaleIso ?? '-' }})</th>
+                    <th class="p-3 border-b border-slate-700/70 w-36 text-right">{{ __t('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 bg-slate-950/50">
+                @forelse ($baseLanguageData as $hexKey => $baseHexValue)
+                    @php
+                        $hexKey = (string) $hexKey;
+                        $sourceText = (string) hex2bin($hexKey);
+                        $targetHex = $targetLanguageData[$hexKey] ?? '';
+                        $targetText = !empty($targetHex) ? (string) hex2bin($targetHex) : '';
+                        $isMissing = $targetText === '';
+
+                        if ($filter === 'missing' && !$isMissing) {
+                            continue;
+                        }
+                        if ($filter === 'translated' && $isMissing) {
+                            continue;
+                        }
+                        if ($search !== '' && !str_contains(mb_strtolower($sourceText), mb_strtolower($search)) && !str_contains(mb_strtolower($targetText), mb_strtolower($search))) {
+                            continue;
+                        }
+                    @endphp
+                    <tr wire:key="row-{{ $hexKey }}" class="hover:bg-slate-900/60">
+                        <td class="p-3 align-top text-slate-200 font-mono break-all">{{ $sourceText }}</td>
+                        <td class="p-3 align-top">
+                            <input type="text"
+                                wire:key="input-{{ $targetLocaleIso }}-{{ $hexKey }}"
+                                value="{{ $targetText }}"
+                                x-on:change="$wire.saveKey('{{ $hexKey }}', $event.target.value)"
+                                class="w-full px-2.5 py-1.5 rounded-sm border bg-slate-900 text-slate-100 focus:border-indigo-500 focus:outline-none {{ $isMissing ? 'border-amber-500/50' : 'border-slate-700' }}" />
+                        </td>
+                        <td class="p-3 align-top text-right whitespace-nowrap">
+                            <button type="button" wire:click="requestTranslation('{{ $hexKey }}')"
+                                @disabled(!$autoTranslateEnabled)
+                                class="text-[10px] font-bold uppercase px-2 py-1 rounded-sm bg-slate-800 hover:bg-indigo-600 disabled:opacity-40 text-white transition-colors cursor-pointer">
+                                {{ __t('Auto') }}
+                            </button>
+                            <button type="button" wire:click="deleteIndex('{{ $hexKey }}')"
+                                class="text-[10px] font-bold uppercase px-2 py-1 rounded-sm bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white transition-colors cursor-pointer ml-1">
+                                {{ __t('Del') }}
+                            </button>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="3" class="p-6 text-center text-slate-400">
+                            {{ __t('No translation keys found.') }}
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    {{-- API Radar / Debug Panel --}}
+    @if ($apiDebugEnabled && $lastApiInspect)
+        <div class="p-3 rounded-sm border border-slate-700 bg-slate-950 text-[11px] font-mono text-slate-300 overflow-x-auto">
+            <div class="text-[10px] font-black uppercase text-indigo-400 mb-1">API Radar</div>
+            <pre>{{ json_encode($lastApiInspect, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre>
+        </div>
+    @endif
+
+    {{-- Batch Progress Modal --}}
+    @if ($isTranslatingAll)
+        <div wire:key="batch-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#010413]/85 backdrop-blur-xs p-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-sm w-full max-w-md p-6 shadow-2xl">
+                <div class="text-sm font-black uppercase tracking-wider text-white mb-2">
+                    {{ __t('Translating missing keys...') }}
+                </div>
+                <p class="text-xs text-slate-300 mb-4">
+                    {{ __t('Remaining:') }} <span class="font-mono font-bold text-emerald-400">{{ $remainingTranslations }}</span>
+                    / {{ $totalQueueCount }}
+                    &middot; {{ __t('Chars:') }} <span class="font-mono">{{ $batchCharsTranslated }}</span>
+                </p>
+                <div class="flex justify-end">
+                    <button type="button" wire:click="$set('isTranslatingAll', false)"
+                        class="text-[10px] font-bold px-3 py-2 rounded-sm uppercase bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
+                        {{ __t('Stop') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Add Language Modal --}}
+    @if ($showAddForm)
+        <div wire:key="add-lang-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#010413]/85 backdrop-blur-xs p-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-sm w-full max-w-md p-6 shadow-2xl">
+                <div class="text-sm font-black uppercase tracking-wider text-white mb-4">
+                    {{ __t('Add new language') }}
+                </div>
+                <div class="space-y-3 mb-4">
+                    <input type="text" wire:model="newLanguageName" placeholder="German"
+                        class="w-full text-xs px-3 py-2 rounded-sm border border-slate-700 bg-slate-950 text-white" />
+                    <input type="text" wire:model="newLanguageIso" placeholder="de"
+                        class="w-full text-xs px-3 py-2 rounded-sm border border-slate-700 bg-slate-950 text-white" />
+                    @if ($errorMessage)
+                        <div class="text-[10px] text-rose-400 font-bold uppercase">{{ $errorMessage }}</div>
+                    @endif
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" wire:click="$set('showAddForm', false)"
+                        class="text-[10px] font-bold px-3 py-2 rounded-sm uppercase bg-slate-800 text-white cursor-pointer">
+                        {{ __t('Cancel') }}
+                    </button>
+                    <button type="button" wire:click="addNewLanguage"
+                        class="text-[10px] font-bold px-4 py-2 rounded-sm uppercase bg-indigo-600 text-white cursor-pointer">
+                        {{ __t('Save') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- Quota Exceeded Warning Modal --}}
     @if ($showQuotaModal)
         <div wire:key="quota-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#010413]/85 backdrop-blur-xs p-4">
-            <div class="bg-[#161426] border border-[#f43f5e]/60 rounded-sm w-full max-w-md p-6 shadow-2xl font-sans">
-                <div class="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-[#f43f5e] mb-2">
+            <div class="bg-slate-900 border border-rose-500/60 rounded-sm w-full max-w-md p-6 shadow-2xl font-sans">
+                <div class="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-rose-400 mb-2">
                     <span>⚠️</span>
                     <span>{{ __t('Cloud Quota Exceeded') }}</span>
                 </div>
 
-                <p class="text-xs text-[#f8fafc] mb-3 leading-relaxed">
+                <p class="text-xs text-slate-100 mb-3 leading-relaxed">
                     {{ $quotaErrorMessage ?: __t('Your character balance is insufficient or depleted. Cloud translation has been automatically disabled.') }}
                 </p>
 
-                <p class="text-[11px] text-[#9da4af] mb-5 leading-relaxed">
+                <p class="text-[11px] text-slate-400 mb-5 leading-relaxed">
                     {{ __t('Cloud translation was automatically turned off to prevent further failed requests. Top up your balance and reconnect your API key when ready.') }}
                 </p>
 
-                <div class="flex justify-end gap-2 pt-3 border-t border-[#374151]">
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-700">
                     <button type="button" wire:click="$set('showQuotaModal', false)"
-                        class="text-[10px] font-bold px-3 py-2 rounded-sm uppercase bg-[#1c1a2e] hover:bg-[#374151] text-white transition-colors cursor-pointer">
+                        class="text-[10px] font-bold px-3 py-2 rounded-sm uppercase bg-slate-800 hover:bg-slate-700 text-white transition-colors cursor-pointer">
                         {{ __t('Close') }}
                     </button>
                     <button type="button" wire:click="openApiKeyModal"
@@ -706,39 +872,39 @@ new class extends Component {
 
     {{-- API Key Modal --}}
     @if ($showApiKeyModal)
-        <div wire:key="api-key-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div class="bg-[#161426] border border-[#374151] rounded-sm w-full max-w-md p-6 shadow-2xl font-sans">
+        <div wire:key="api-key-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#010413]/80 backdrop-blur-xs p-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-sm w-full max-w-md p-6 shadow-2xl font-sans">
                 <div class="text-sm font-black uppercase tracking-wider text-white mb-2">
                     {{ __t('L7 Translation Hub Cloud-Setup') }}
                 </div>
 
-                <p class="text-[11px] text-[#9da4af] mb-4 leading-relaxed">
+                <p class="text-[11px] text-slate-400 mb-4 leading-relaxed">
                     {{ __t('Enter your API Key to enable automatic cloud translation.') }}
                 </p>
 
-                <div class="mb-5 p-3 rounded-sm bg-[#080e20] border border-[#374151] flex items-center justify-between gap-3">
+                <div class="mb-5 p-3 rounded-sm bg-slate-950 border border-slate-700 flex items-center justify-between gap-3">
                     <div class="flex flex-col">
                         <span class="text-[10px] font-bold text-white uppercase">{{ __t("Don't have a Key?") }}</span>
-                        <span class="text-[9px] text-[#9da4af]">{{ __t('Register for Free & Secure Your Quota.') }}</span>
+                        <span class="text-[9px] text-slate-400">{{ __t('Register for Free & Secure Your Quota.') }}</span>
                     </div>
                     <a href="{{ rtrim($apiUrl, '/') }}/register" target="_blank" rel="noopener noreferrer"
-                        class="link shrink-0 text-[10px] font-black uppercase px-3 py-1.5 rounded-sm bg-[#4f46e5] hover:bg-indigo-500 text-white transition-colors shadow-sm">
+                        class="shrink-0 text-[10px] font-black uppercase px-3 py-1.5 rounded-sm bg-indigo-600 hover:bg-indigo-500 text-white transition-colors shadow-sm">
                         &rarr; {{ __t('Get Free Key') }}
                     </a>
                 </div>
 
                 <div class="flex flex-col gap-1 mb-5">
-                    <label class="text-[9px] font-bold uppercase text-[#9da4af]">{{ __t('Your API Key') }}</label>
+                    <label class="text-[9px] font-bold uppercase text-slate-400">{{ __t('Your API Key') }}</label>
                     <input type="password" wire:model="apiKeyInput" placeholder="l7_live_..."
-                        class="text-xs px-3 py-2 rounded-sm border border-[#374151] bg-[#0c0b16] text-[#f8fafc] focus:border-[#4f46e5] focus:outline-none w-full" />
+                        class="text-xs px-3 py-2 rounded-sm border border-slate-700 bg-slate-950 text-slate-100 focus:border-indigo-500 focus:outline-none w-full" />
                     @if ($apiErrorMessage)
-                        <span class="text-[10px] text-[#f43f5e] font-bold uppercase mt-1">⚠️ {{ $apiErrorMessage }}</span>
+                        <span class="text-[10px] text-rose-400 font-bold uppercase mt-1">⚠️ {{ $apiErrorMessage }}</span>
                     @endif
                 </div>
 
-                <div class="flex justify-end gap-2 pt-3 border-t border-[#374151]">
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-700">
                     <button type="button" wire:click="$set('showApiKeyModal', false)"
-                        class="text-[10px] font-bold px-3 py-2 rounded-sm uppercase bg-[#1c1a2e] hover:bg-[#374151] text-white transition-colors cursor-pointer">
+                        class="text-[10px] font-bold px-3 py-2 rounded-sm uppercase bg-slate-800 hover:bg-slate-700 text-white transition-colors cursor-pointer">
                         {{ __t('Cancel') }}
                     </button>
                     <button type="button" wire:click="verifyAndEnableApi"
