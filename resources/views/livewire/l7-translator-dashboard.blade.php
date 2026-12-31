@@ -719,65 +719,79 @@ new class extends Component {
     </div>
 
     {{-- Translation Table --}}
-    <div class="overflow-x-auto rounded-sm border border-slate-700/70">
+    <div class="overflow-x-auto rounded-sm border border-night-border-hard dark:border-night-border-soft">
         <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-slate-900 text-slate-400 uppercase text-[10px] tracking-wider">
+            <thead class="bg-night-casts text-night-text uppercase text-[10px] tracking-wider">
                 <tr>
-                    <th class="p-3 border-b border-slate-700/70">{{ __t('Source') }} ({{ $baseLocaleIso }})</th>
-                    <th class="p-3 border-b border-slate-700/70">{{ __t('Translation') }} ({{ $targetLocaleIso ?? '-' }})</th>
-                    <th class="p-3 border-b border-slate-700/70 w-36 text-right">{{ __t('Actions') }}</th>
+                    <th class="p-3 border-b border-night-border-hard dark:border-night-border-soft">
+                        {{ __t('Source') }} ({{ $baseLocaleIso }})
+                    </th>
+                    <th class="p-3 border-b border-night-border-hard dark:border-night-border-soft w-36 text-right">
+                        {{ __t('Actions') }}
+                    </th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-800 bg-slate-950/50">
-                @forelse ($baseLanguageData as $hexKey => $baseHexValue)
-                    @php
-                        $hexKey = (string) $hexKey;
-                        $sourceText = (string) hex2bin($hexKey);
-                        $targetHex = $targetLanguageData[$hexKey] ?? '';
-                        $targetText = !empty($targetHex) ? (string) hex2bin($targetHex) : '';
-                        $isMissing = $targetText === '';
+            @forelse ($baseLanguageData as $hexKey => $baseHexValue)
+                @php
+                    $hexKey = (string) $hexKey;
+                    $sourceText = (string) hex2bin($hexKey);
+                    $targetHex = $targetLanguageData[$hexKey] ?? '';
+                    $targetText = !empty($targetHex) ? (string) hex2bin($targetHex) : '';
+                    $isMissing = $targetText === '';
 
-                        if ($filter === 'missing' && !$isMissing) {
-                            continue;
-                        }
-                        if ($filter === 'translated' && $isMissing) {
-                            continue;
-                        }
-                        if ($search !== '' && !str_contains(mb_strtolower($sourceText), mb_strtolower($search)) && !str_contains(mb_strtolower($targetText), mb_strtolower($search))) {
-                            continue;
-                        }
-                    @endphp
-                    <tr wire:key="row-{{ $hexKey }}" class="hover:bg-slate-900/60">
-                        <td class="p-3 align-top text-slate-200 font-mono break-all">{{ $sourceText }}</td>
-                        <td class="p-3 align-top">
-                            <input type="text"
-                                wire:key="input-{{ $targetLocaleIso }}-{{ $hexKey }}"
-                                value="{{ $targetText }}"
-                                x-on:change="$wire.saveKey('{{ $hexKey }}', $event.target.value)"
-                                class="w-full px-2.5 py-1.5 rounded-sm border bg-slate-900 text-slate-100 focus:border-indigo-500 focus:outline-none {{ $isMissing ? 'border-amber-500/50' : 'border-slate-700' }}" />
+                    if ($filter === 'missing' && !$isMissing) {
+                        continue;
+                    }
+                    if ($filter === 'translated' && $isMissing) {
+                        continue;
+                    }
+                    if ($search !== '' && !str_contains(mb_strtolower($sourceText), mb_strtolower($search)) && !str_contains(mb_strtolower($targetText), mb_strtolower($search))) {
+                        continue;
+                    }
+                @endphp
+                <tbody wire:key="group-{{ $hexKey }}" class="divide-y-0 border-b border-night-border-hard dark:border-night-border-soft bg-night-void/50 hover:bg-night-flare/40">
+                    <tr>
+                        <td class="pt-3 px-3 pb-1.5 align-top text-night-text font-mono break-words">
+                            {{ $sourceText }}
                         </td>
-                        <td class="p-3 align-top text-right whitespace-nowrap">
+                        <td class="pt-3 px-3 pb-1.5 align-top text-right whitespace-nowrap">
                             <button type="button" wire:click="requestTranslation('{{ $hexKey }}')"
                                 @disabled(!$autoTranslateEnabled)
-                                class="text-[10px] font-bold uppercase px-2 py-1 rounded-sm bg-slate-800 hover:bg-indigo-600 disabled:opacity-40 text-white transition-colors cursor-pointer">
+                                class="text-[10px] font-bold uppercase px-2 py-1 rounded-sm bg-night-casts hover:bg-state-primary disabled:opacity-40 text-white transition-colors cursor-pointer">
                                 {{ __t('Auto') }}
                             </button>
                             <button type="button" wire:click="deleteIndex('{{ $hexKey }}')"
-                                class="text-[10px] font-bold uppercase px-2 py-1 rounded-sm bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white transition-colors cursor-pointer ml-1">
+                                class="text-[10px] font-bold uppercase px-2 py-1 rounded-sm bg-state-error/20 hover:bg-state-error text-state-error hover:text-white transition-colors cursor-pointer ml-1">
                                 {{ __t('Del') }}
                             </button>
                         </td>
                     </tr>
-                @empty
                     <tr>
-                        <td colspan="3" class="p-6 text-center text-slate-400">
+                        <td colspan="2" class="pt-0 px-3 pb-3">
+                            <label class="sr-only" for="target-{{ $targetLocaleIso }}-{{ $hexKey }}">
+                                {{ __t('Translation') }} ({{ $targetLocaleIso ?? '-' }})
+                            </label>
+                            <textarea
+                                id="target-{{ $targetLocaleIso }}-{{ $hexKey }}"
+                                wire:key="textarea-{{ $targetLocaleIso }}-{{ $hexKey }}"
+                                rows="2"
+                                x-on:change="$wire.saveKey('{{ $hexKey }}', $event.target.value)"
+                                class="w-full px-2.5 py-2 rounded-sm border bg-night-canvas text-night-text font-sans text-xs leading-relaxed resize-y focus:border-state-primary focus:outline-none {{ $isMissing ? 'border-state-warning/60' : 'border-night-border-hard dark:border-night-border-soft' }}">{{ $targetText }}</textarea>
+                        </td>
+                    </tr>
+                </tbody>
+            @empty
+                <tbody>
+                    <tr>
+                        <td colspan="2" class="p-6 text-center text-night-text">
                             {{ __t('No translation keys found.') }}
                         </td>
                     </tr>
-                @endforelse
-            </tbody>
+                </tbody>
+            @endforelse
         </table>
     </div>
+
 
     {{-- API Radar / Debug Panel --}}
     @if ($apiDebugEnabled && $lastApiInspect)
