@@ -801,21 +801,38 @@ new class extends Component {
         </div>
     @endif
 
-    {{-- Batch Progress Modal --}}
+{{-- Batch Progress Modal --}}
     @if ($isTranslatingAll)
-        <div wire:key="batch-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#010413]/85 backdrop-blur-xs p-4">
-            <div class="bg-slate-900 border border-slate-700 rounded-sm w-full max-w-md p-6 shadow-2xl">
-                <div class="text-sm font-black uppercase tracking-wider text-white mb-2">
-                    {{ __t('Translating missing keys...') }}
+        @php
+            $doneCount = max(0, $totalQueueCount - $remainingTranslations);
+            $progressPercent = $totalQueueCount > 0 ? min(100, (int) round(($doneCount / $totalQueueCount) * 100)) : 0;
+        @endphp
+        <div wire:key="batch-modal" class="fixed inset-0 z-50 flex items-center justify-center backdrop p-4">
+            <div class="bg-night-canvas border border-night-border-hard dark:border-night-border-soft rounded-sm w-full max-w-md p-6 shadow-2xl">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="text-sm font-black uppercase tracking-wider text-white">
+                        {{ __t('Translating missing keys...') }}
+                    </div>
+                    <span class="text-xs font-mono font-bold text-state-primary">
+                        {{ $progressPercent }}%
+                    </span>
                 </div>
-                <p class="text-xs text-slate-300 mb-4">
-                    {{ __t('Remaining:') }} <span class="font-mono font-bold text-emerald-400">{{ $remainingTranslations }}</span>
+
+                <p class="text-xs text-night-text mb-3">
+                    {{ __t('Remaining:') }} <span class="font-mono font-bold text-state-ok">{{ $remainingTranslations }}</span>
                     / {{ $totalQueueCount }}
                     &middot; {{ __t('Chars:') }} <span class="font-mono">{{ $batchCharsTranslated }}</span>
                 </p>
+
+                <div class="w-full h-2 rounded-sm bg-night-void border border-night-border-hard dark:border-night-border-soft overflow-hidden mb-5">
+                    <div class="h-full bg-state-primary transition-all duration-300"
+                        style="width: {{ $progressPercent }}%">
+                    </div>
+                </div>
+
                 <div class="flex justify-end">
                     <button type="button" wire:click="$set('isTranslatingAll', false)"
-                        class="text-[10px] font-bold px-3 py-2 rounded-sm uppercase bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
+                        class="text-[10px] font-bold px-3 py-2 rounded-sm uppercase bg-night-casts hover:bg-night-flare border border-night-border-hard dark:border-night-border-soft text-white cursor-pointer">
                         {{ __t('Stop') }}
                     </button>
                 </div>
