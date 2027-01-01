@@ -14,52 +14,40 @@ use L7Labs\LaravelUiTranslationHub\Providers\SetLocaleFromSession;
 
 class LaravelUiTranslationHubServiceProvider extends ServiceProvider
 {
-    public function boot(): void
-    {
-        // Holt den HTTP-Kernel der App und registriert die Middleware in der 'web' Gruppe
-        $kernel = $this->app->make(HttpKernel::class);
-        $kernel->appendMiddlewareToGroup('web', SetLocaleFromSession::class);
+public function boot(): void
+{
+    // 1. Deterministisch in die 'web'-Gruppe über den Router (nach StartSession)
+    $this->app['router']->pushMiddlewareToGroup('web', SetLocaleFromSession::class);
 
-        // Tabellennamen direkt aus der hub-config.json laden (oder Fallback)
-        $configPath = lang_path('hub-config.json');
-        $tableName = 'l7languages';
-        if (File::exists($configPath)) {
-            $configData = json_decode(File::get($configPath), true);
-            $tableName = $configData['table_name'] ?? 'l7languages';
+    // 2. Volt-Views des Pakets registrieren
+    $this->app->booted(function () {
+        $currentPaths = collect(\Livewire\Volt\Volt::paths())
+            ->map(fn ($path) => is_object($path) ? $path->path : $path)
+            ->toArray();
+
+        $packagePath = dirname(__DIR__, 2) . '/resources/views/livewire';
+
+        if (empty($currentPaths)) {
+            $currentPaths = [resource_path('views/livewire')];
         }
 
-        $this->tableExists($tableName);
+        \Livewire\Volt\Volt::mount(array_unique(array_merge($currentPaths, [$packagePath])));
+    });
 
-        $this->app->booted(function () {
-            $currentPaths = collect(\Livewire\Volt\Volt::paths())->map(function ($path) {
-                return is_object($path) ? $path->path : $path;
-            })->toArray();
+    // 3. Publish-Jobs nur in der Konsole
+    if ($this->app->runningInConsole()) {
+        $basePath = dirname(__DIR__, 2) . '/resources/views/livewire';
 
-            $packagePath = dirname(__DIR__, 2) . '/resources/views/livewire';
+        $this->publishes([
+            "$basePath/l7-language-switcher.blade.php" => resource_path('views/livewire/l7-language-switcher.blade.php'),
+        ], 'l7-language-switcher');
 
-            if (empty($currentPaths)) {
-                $currentPaths = [
-                    resource_path('views/livewire')
-                ];
-            }
-
-            $mergedPaths = array_unique(array_merge($currentPaths, [$packagePath]));
-            \Livewire\Volt\Volt::mount($mergedPaths);
-        });
-
-        // Nur noch die Volt-Views publishen (keine Configs mehr nötig)
-        if ($this->app->runningInConsole()) {
-            $this->publishes([
-                dirname(__DIR__, 2) . '/resources/views/livewire/l7-language-switcher.blade.php'
-                => resource_path('views/livewire/l7-language-switcher.blade.php'),
-            ], 'l7-language-switcher');
-
-            $this->publishes([
-                dirname(__DIR__, 2) . '/resources/views/livewire/l7-translator-dashboard.blade.php'
-                => resource_path('views/livewire/l7-translator-dashboard.blade.php'),
-            ], 'l7-translator-dashboard');
-        }
+        $this->publishes([
+            "$basePath/l7-translator-dashboard.blade.php" => resource_path('views/livewire/l7-translator-dashboard.blade.php'),
+        ], 'l7-translator-dashboard');
     }
+}
+
 
     public function tableExists($languageTableName)
     {
